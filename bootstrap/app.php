@@ -12,6 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: '*');
         // Confiar en proxies (Cloudflare Tunnel, ngrok, etc.) para que las URLs
         // generadas por Laravel sean HTTPS y no rompan sesiones ni assets.
         $middleware->web(prepend: [
