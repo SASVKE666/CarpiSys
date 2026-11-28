@@ -40,15 +40,85 @@ Para desarrollar (recarga automática): `npm run dev` en una terminal y `php art
 
 | | Operario | Administrador |
 |---|:-:|:-:|
-| Ver dashboard, artículos, inventario, órdenes, costeo y reportes | ✔ | ✔ |
-| Registrar movimientos de inventario (existe en el servidor; la pantalla para hacerlo aún no) | ✔ | ✔ |
-| Cambiar el estado de una orden y registrar tiempos muertos | ✔ | ✔ |
+| Ver dashboard, artículos, inventario (existencias y movimientos) y órdenes (sin importes) | ✔ | ✔ |
+| Ver costos, precios, márgenes, Costeo y Reportes (incluye el conteo semanal y diario de movimientos y el material estimado vs. registrado) | | ✔ |
+| Registrar movimientos de inventario (entrada, salida, merma, devolución) | ✔ | ✔ |
+| Usar material y registrar horas en una orden; cambiar su estado; tiempos muertos | ✔ | ✔ |
+| Quitar material que registró uno mismo (vuelve al inventario) | ✔ | ✔ |
+| Quitar material de otros o borrar horas | | ✔ |
+| Indicar el costo de una compra (actualiza el costo promedio del artículo) | | ✔ |
+| Ver órdenes de compra (sin precios) y **recibir mercancía** | ✔ | ✔ |
+| Crear, editar, enviar, cancelar órdenes de compra y administrar proveedores; corregir el costo al recibir | | ✔ |
 | Crear, editar o desactivar artículos | | ✔ |
-| Crear y editar órdenes (cliente, precios, costos) | | ✔ |
+| Crear y editar órdenes (cliente, precios, horas de máquina) | | ✔ |
+| Indicar el material estimado de una orden | | ✔ |
+| Ver el material estimado de una orden y compararlo con lo registrado | ✔ | ✔ |
 | Ajustar existencias directamente | | ✔ |
-| Crear usuarios, cambiar roles, desactivar, restablecer contraseñas | | ✔ |
+| Definir tasas de CIF (menú **Tasas CIF**) | | ✔ |
+| Crear usuarios, cambiar roles, definir tarifa por hora, desactivar, restablecer contraseñas | | ✔ |
+
+Los operarios **no reciben** los importes: el servidor no los envía a su navegador (no solo se ocultan en pantalla).
 
 Los permisos se definen en `routes/web.php` (por ruta) y `WorkOrderController@update` (qué puede cambiar un operario).
+
+## Costeo automático por orden (MD + MOD + CIF)
+
+Cada orden de trabajo acumula su costo a partir de lo que realmente se registra en ella (botón **Materiales y horas**):
+
+- **Materiales directos (MD):** al usar material se descuenta del inventario (queda un movimiento de *salida* ligado a la orden) y se suma
+  `cantidad × costo unitario del artículo en ese momento`. El costo se congela: cambiarlo después no altera lo ya registrado.
+  No se permite usar más de lo que hay en la ubicación. Si se quita un registro, el material regresa al inventario.
+- **Costo del artículo:** costo promedio ponderado. Cuando el administrador registra una *entrada* con el costo de la compra, el costo
+  del artículo pasa a `(existencia × costo actual + cantidad × costo de la compra) ÷ nueva existencia`.
+- **Mano de obra directa (MOD):** `horas × tarifa por hora`. La tarifa de cada persona la define el administrador en **Usuarios**; el operario
+  registra sus horas y no ve ni escribe tarifas. Para personal sin cuenta, el administrador indica nombre y tarifa al registrar las horas.
+- **Costos indirectos (CIF):** suma de las tasas activas definidas en **Tasas CIF**: % de la mano de obra, % de los materiales, o tarifa por
+  hora de máquina (× las *horas de máquina* de la orden). El tipo "monto fijo mensual" aún no se reparte automáticamente.
+  **Mientras no haya tasas activas, el CIF de las órdenes es $0**; define tus tasas antes de usar el costeo en serio.
+- Una orden **completada o cancelada** ya no admite cambios de materiales ni horas (hay que reabrirla). Cambiar una tasa recalcula las órdenes abiertas.
+- Si una orden tiene costos escritos a mano (estimados) y aún no tiene registros, se respetan; al registrar el primer material u hora,
+  el costo pasa a calcularse solo desde los registros.
+
+## Material estimado por orden
+
+En **Materiales y horas** de cada orden el administrador puede indicar el **material estimado** (artículo y cantidad que calcula que necesita
+la orden). Es solo un plan: **no mueve inventario ni cambia costos**. Solo se edita mientras la orden esté abierta; las herramientas no se estiman.
+
+- Cada línea se compara con lo que realmente se registró como salida de esa orden: *Dentro de lo esperado* (de 90 % a 110 % del estimado),
+  *Menos de lo estimado* (menos de 90 %), *Más de lo estimado* (más de 110 %) y *Sin estimado* (material usado que no estaba en el plan).
+- Operarios y administrador ven la comparación (son cantidades, no importes); solo el administrador captura el estimado.
+- En **Reportes**, la tarjeta *Material estimado vs. registrado* resume las **órdenes completadas** con estimado. **Cobertura** = % de líneas estimadas
+  cuyo registro llegó al menos al 90 % de lo estimado.
+- Es una aproximación: menos de lo estimado puede ser salidas sin registrar o menor uso; más, desperdicio o un estimado corto. Para distinguirlo
+  hace falta la observación o el conteo físico.
+
+## Compras (órdenes de compra)
+
+Menú **Compras**. Una orden de compra pasa por estos estados:
+
+`Borrador` → `Enviada` → `Recepción parcial` → `Recibida` (o `Cancelada`)
+
+- El **administrador** crea la orden (proveedor, artículos, cantidades, costo unitario, IVA — 16 % por defecto — y fecha esperada). Se guarda como **borrador**,
+  que puede editarse o eliminarse. Al pedirla al proveedor se marca como **enviada**. El botón *Agregar los de stock bajo* propone los artículos
+  por debajo del mínimo (cantidad sugerida: hasta el doble del mínimo).
+- **Crear o enviar una orden no mueve el inventario.** El inventario cambia solo al **recibir mercancía**: cada artículo recibido genera un movimiento de
+  *entrada* (ligado al código OC-xxxx) en la ubicación elegida y actualiza el costo promedio ponderado del artículo.
+- Cualquier usuario activo puede **recibir mercancía** (también por partes). Se captura lo que realmente llegó; el sistema no permite recibir más de lo pendiente.
+  Los operarios no ven precios ni totales, y no pueden cambiar el costo; si el costo real difiere, lo corrige el administrador al recibir.
+- Si el proveedor ya no enviará el resto, el administrador usa *Dar por recibida*: los artículos pendientes se quitan de la orden.
+  Una orden **enviada** (sin recepciones) puede cancelarse; una con recepciones ya no.
+- Los proveedores no se borran: se desactivan para conservar el historial.
+
+## Reporte de movimientos por semana y por día
+
+En **Reportes** (solo administrador) hay una tabla con las últimas 12 semanas (o, con el botón *Por día*, los últimos 14 días; útil si el estudio dura pocos días), de lunes a domingo en la zona horaria de la aplicación
+(`APP_TIMEZONE`, por defecto America/Mazatlan). Por semana cuenta: salidas (y cuántas fueron con orden de trabajo y cuántas manuales),
+mermas, devoluciones, entradas, órdenes distintas con salidas y días con salidas. Incluye las semanas sin movimientos.
+
+- Son **solo conteos**: no lleva importes ni el nombre de quien registró, para que no sirva para vigilar a una persona.
+- **Descargar CSV** (`/reports/movimientos-semanales.csv?semanas=12`, de 1 a 52; o `/reports/movimientos-diarios.csv?dias=14`, de 1 a 120) lo abre Excel directamente.
+- CarpiSys cuenta lo que se registró; el total real de salidas del taller no lo conoce. Si lo usas como numerador de "% de salidas registradas",
+  el denominador tiene que medirse por observación o conteo físico.
 
 ## Usarlo desde varios dispositivos en la red local (celulares, tabletas, otras PCs)
 
