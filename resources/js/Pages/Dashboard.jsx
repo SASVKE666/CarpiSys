@@ -3,7 +3,8 @@ import { router, usePage } from '@inertiajs/react';
 import { QRCodeSVG } from "qrcode.react";
 import { LayoutDashboard, Package, Archive, FileText, DollarSign, BarChart2,
          AlertTriangle, Plus, Pencil, Trash2, X, Layers, Wrench,
-         ShoppingBag, Zap, TrendingUp, CheckCircle, Menu, Users, Percent, ArrowLeftRight, ClipboardList, QrCode, ShoppingCart } from "lucide-react";
+         ShoppingBag, Zap, TrendingUp, CheckCircle, Menu, Users, Percent, ArrowLeftRight, ClipboardList, QrCode, ShoppingCart,
+         Check, Copy, Smartphone, Wifi } from "lucide-react";
 
 import { MovementModal, MovementsTable, OrderDetailModal } from "../Components/Costeo";
 import { PurchasesView, PurchaseFormModal, ReceiveModal, SuppliersModal } from "../Components/Compras";
