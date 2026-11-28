@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { router, usePage } from '@inertiajs/react';
+import { QRCodeSVG } from "qrcode.react";
 import { LayoutDashboard, Package, Archive, FileText, DollarSign, BarChart2,
          AlertTriangle, Plus, Pencil, Trash2, X, Layers, Wrench,
-         ShoppingBag, Zap, TrendingUp, CheckCircle, Menu, Users } from "lucide-react";
+         ShoppingBag, Zap, TrendingUp, CheckCircle, Menu, Users,
+         ChevronDown, ChevronUp, QrCode, Smartphone, Copy, Check, Wifi } from "lucide-react";
 
 // ── COLOR SYSTEM ──────────────────────────────────────────────────────────────
 const C = {
@@ -84,8 +86,33 @@ function Modal({title,onClose,children,width=500}){
 }
 
 // ── DASHBOARD ─────────────────────────────────────────────────────────────────
+const DASHBOARD_ORDER_PREVIEW = 4;
+const DASHBOARD_ALERT_PREVIEW = 5;
+
+function ExpandFooter({expanded,remaining,onToggle}){
+  if(remaining<=0)return null;
+  return(
+    <div style={{borderTop:`1px solid ${C.border}`,marginTop:8,paddingTop:10}}>
+      <button
+        type="button"
+        onClick={onToggle}
+        style={{background:"#F5F4F2",color:C.muted,border:"none",cursor:"pointer",borderRadius:8,
+          padding:"7px 12px",fontSize:11,fontWeight:700,fontFamily:"inherit",width:"100%",
+          display:"flex",alignItems:"center",justifyContent:"center",gap:5}}>
+        {expanded
+          ? <><ChevronUp size={14}/>Mostrar menos</>
+          : <><ChevronDown size={14}/>Ver {remaining} más</>}
+      </button>
+    </div>
+  );
+}
+
 function Dashboard({items,inv,orders,setView}){
+  const [showAllOrders,setShowAllOrders] = useState(false);
+  const [showAllAlerts,setShowAllAlerts] = useState(false);
   const low   = inv.filter(r=>r.qty<=r.min_qty);
+  const visibleOrders = showAllOrders ? orders : orders.slice(0,DASHBOARD_ORDER_PREVIEW);
+  const visibleLow    = showAllAlerts ? low    : low.slice(0,DASHBOARD_ALERT_PREVIEW);
   const val   = inv.reduce((s,r)=>{const i=items.find(x=>x.id===r.item_id);return s+(i?i.cost*r.qty:0);},0);
   const comp  = orders.filter(o=>o.status==="completada");
   const rev   = comp.reduce((s,o)=>s+Number(o.quoted),0);
@@ -113,7 +140,7 @@ function Dashboard({items,inv,orders,setView}){
         ))}
       </div>
 
-      <div className="rg1" style={{display:"grid",gridTemplateColumns:"3fr 2fr",gap:14}}>
+      <div className="rg1" style={{display:"grid",gridTemplateColumns:"3fr 2fr",gap:14,alignItems:"start"}}>
         {/* Recent orders */}
         <div style={card}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
@@ -124,7 +151,7 @@ function Dashboard({items,inv,orders,setView}){
           <table style={{width:"100%",borderCollapse:"collapse",minWidth:420}}>
             <thead><tr>{["OT","Cliente","Estado","Cotizado"].map(h=><th key={h} style={th}>{h}</th>)}</tr></thead>
             <tbody>
-              {orders.slice(0,4).map(o=>{
+              {visibleOrders.map(o=>{
                 const s=statusOf(o.status);
                 return(
                   <tr key={o.id} onMouseEnter={e=>e.currentTarget.style.background="#FFFBF5"} onMouseLeave={e=>e.currentTarget.style.background=""}>
@@ -138,6 +165,11 @@ function Dashboard({items,inv,orders,setView}){
             </tbody>
           </table>
           </div>
+          <ExpandFooter
+            expanded={showAllOrders}
+            remaining={orders.length-DASHBOARD_ORDER_PREVIEW}
+            onToggle={()=>setShowAllOrders(v=>!v)}
+          />
         </div>
 
         {/* Alerts */}
@@ -151,18 +183,26 @@ function Dashboard({items,inv,orders,setView}){
                 <CheckCircle size={28} color={C.green} style={{margin:"0 auto 8px"}}/>
                 <p style={{fontSize:12,color:C.muted}}>Inventario en buen estado</p>
               </div>
-            : low.map(r=>{
-                const item=items.find(i=>i.id===r.item_id);
-                return(
-                  <div key={r.id} style={{display:"flex",justifyContent:"space-between",padding:"8px 0",borderBottom:`1px solid ${C.border}`}}>
-                    <div>
-                      <p style={{fontSize:12,fontWeight:600,color:C.text}}>{item?.name}</p>
-                      <p style={{fontSize:11,color:C.muted}}>{r.location} · Mín: {r.min_qty} {item?.unit}</p>
+            : <>
+                {visibleLow.map((r,idx)=>{
+                  const item=items.find(i=>i.id===r.item_id);
+                  const isLast=idx===visibleLow.length-1;
+                  return(
+                    <div key={r.id} style={{display:"flex",justifyContent:"space-between",padding:"8px 0",borderBottom:isLast?"none":`1px solid ${C.border}`}}>
+                      <div>
+                        <p style={{fontSize:12,fontWeight:600,color:C.text}}>{item?.name}</p>
+                        <p style={{fontSize:11,color:C.muted}}>{r.location} · Mín: {r.min_qty} {item?.unit}</p>
+                      </div>
+                      <span style={{background:C.redBg,color:C.red,padding:"3px 9px",borderRadius:99,fontSize:11,fontWeight:700,alignSelf:"center"}}>{r.qty}</span>
                     </div>
-                    <span style={{background:C.redBg,color:C.red,padding:"3px 9px",borderRadius:99,fontSize:11,fontWeight:700,alignSelf:"center"}}>{r.qty}</span>
-                  </div>
-                );
-              })
+                  );
+                })}
+                <ExpandFooter
+                  expanded={showAllAlerts}
+                  remaining={low.length-DASHBOARD_ALERT_PREVIEW}
+                  onToggle={()=>setShowAllAlerts(v=>!v)}
+                />
+              </>
           }
         </div>
       </div>
@@ -569,6 +609,126 @@ function OrderModal({editing,onSave,onClose}){
   );
 }
 
+// ── MOBILE ACCESS VIEW ────────────────────────────────────────────────────────
+function MobileAccessView({networkData}){
+  const detectedUrls = networkData?.urls?.length ? networkData.urls : [];
+  const fallbackUrl  = typeof window !== "undefined" ? window.location.origin : "";
+  const urls         = detectedUrls.length ? detectedUrls : (fallbackUrl ? [fallbackUrl] : []);
+  const [selectedUrl,setSelectedUrl] = useState(urls[0] || "");
+  const [copied,setCopied]           = useState(false);
+
+  const activeUrl = selectedUrl || urls[0] || fallbackUrl;
+
+  const copyUrl = () => {
+    if(!activeUrl)return;
+    const markCopied = () => {
+      setCopied(true);
+      setTimeout(()=>setCopied(false),2000);
+    };
+    if(navigator.clipboard?.writeText){
+      navigator.clipboard.writeText(activeUrl).then(markCopied).catch(()=>{});
+      return;
+    }
+    const ta=document.createElement("textarea");
+    ta.value=activeUrl;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    markCopied();
+  };
+
+  return(
+    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      <div className="rg1" style={{display:"grid",gridTemplateColumns:"minmax(280px,360px) 1fr",gap:16,alignItems:"start"}}>
+        {/* QR Card */}
+        <div style={{...card,display:"flex",flexDirection:"column",alignItems:"center",textAlign:"center",padding:24}}>
+          <div style={{display:"inline-flex",alignItems:"center",gap:6,background:C.amberBg,color:C.amber,padding:"4px 12px",borderRadius:99,fontSize:11,fontWeight:700,marginBottom:16}}>
+            <QrCode size={14}/> Escanea con la cámara
+          </div>
+          <div style={{background:"#fff",padding:16,borderRadius:14,border:`1px solid ${C.border}`,display:"inline-flex"}}>
+            {activeUrl && (
+              <QRCodeSVG
+                value={activeUrl}
+                size={210}
+                bgColor="#FFFFFF"
+                fgColor="#1C1917"
+                level="M"
+              />
+            )}
+          </div>
+          <p style={{fontSize:13,fontWeight:700,color:C.text,marginTop:14,wordBreak:"break-all",fontFamily:"monospace"}}>{activeUrl}</p>
+          <p style={{fontSize:11,color:C.muted,marginTop:4}}>Generado localmente · funciona sin internet</p>
+          <button
+            type="button"
+            onClick={copyUrl}
+            style={{marginTop:14,background:copied?C.greenBg:C.amber,color:copied?C.green:"#fff",border:"none",cursor:"pointer",
+              borderRadius:8,padding:"9px 16px",fontSize:12,fontWeight:700,fontFamily:"inherit",
+              display:"inline-flex",alignItems:"center",gap:6}}>
+            {copied ? <><Check size={14}/>Enlace copiado</> : <><Copy size={14}/>Copiar enlace</>}
+          </button>
+        </div>
+
+        {/* Instructions & Network Details */}
+        <div style={{display:"flex",flexDirection:"column",gap:14}}>
+          <div style={card}>
+            <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12}}>
+              <Smartphone size={18} color={C.amber}/>
+              <p style={{fontWeight:700,fontSize:15,color:C.text}}>Cómo entrar desde el celular o tableta</p>
+            </div>
+            <div style={{display:"flex",flexDirection:"column",gap:12}}>
+              {[
+                ["1","Conecta el celular al mismo WiFi","Debe estar en la misma red local que esta computadora servidor."],
+                ["2","Escanea el código QR","Abre la cámara del celular, apunta al código de la izquierda y toca el enlace."],
+                ["3","Inicia sesión y fíjalo (opcional)","En Chrome o Safari toca «Agregar a pantalla de inicio» para abrirlo como app directa."],
+              ].map(([num,title,desc])=>(
+                <div key={num} style={{display:"flex",gap:12,alignItems:"flex-start"}}>
+                  <span style={{width:24,height:24,borderRadius:99,background:C.amberBg,color:C.amber,fontSize:12,fontWeight:700,display:"inline-flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{num}</span>
+                  <div>
+                    <p style={{fontSize:13,fontWeight:700,color:C.text}}>{title}</p>
+                    <p style={{fontSize:12,color:C.muted,marginTop:2}}>{desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {urls.length > 1 && (
+            <div style={card}>
+              <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
+                <Wifi size={16} color={C.amber}/>
+                <p style={{fontWeight:700,fontSize:13,color:C.text}}>Direcciones de red detectadas</p>
+              </div>
+              <p style={{fontSize:12,color:C.muted,marginBottom:10}}>Si el primer enlace no carga en el celular, selecciona otra interfaz de red:</p>
+              <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+                {urls.map(u=>(
+                  <button
+                    key={u}
+                    type="button"
+                    onClick={()=>setSelectedUrl(u)}
+                    style={{background:activeUrl===u?C.amber:"#F5F4F2",color:activeUrl===u?"#fff":C.text,border:"none",cursor:"pointer",
+                      borderRadius:8,padding:"7px 12px",fontSize:12,fontWeight:700,fontFamily:"monospace"}}>
+                    {u}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {networkData?.isLocalhost && (
+            <div style={{...card,background:C.amberBg,border:`1px solid ${C.amber}`}}>
+              <p style={{fontSize:12,fontWeight:700,color:C.yellow}}>Modo local detectado ({networkData.currentUrl})</p>
+              <p style={{fontSize:12,color:C.text,marginTop:4}}>
+                Para que otros dispositivos en el WiFi puedan conectarse, inicia el servidor con <code style={{fontWeight:700}}>scripts\iniciar-red-local.bat</code>.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── MAIN APP ──────────────────────────────────────────────────────────────────
 const NAV = [
   {id:"dashboard", Icon:LayoutDashboard, label:"Dashboard"},
@@ -577,10 +737,11 @@ const NAV = [
   {id:"orders",    Icon:FileText,        label:"Órdenes de Trabajo"},
   {id:"costing",   Icon:DollarSign,      label:"Costeo"},
   {id:"reports",   Icon:BarChart2,       label:"Reportes"},
+  {id:"mobile",    Icon:QrCode,          label:"Acceso Móvil"},
 ];
-const TITLES = {dashboard:"Dashboard",items:"Artículos",inventory:"Inventario",orders:"Órdenes de Trabajo",costing:"Costeo & Márgenes",reports:"Reportes"};
+const TITLES = {dashboard:"Dashboard",items:"Artículos",inventory:"Inventario",orders:"Órdenes de Trabajo",costing:"Costeo & Márgenes",reports:"Reportes",mobile:"Acceso Móvil"};
 
-export default function App({ itemsData=[], invData=[], ordersData=[], categoriesData=[], locationsData=[] }){
+export default function App({ itemsData=[], invData=[], ordersData=[], categoriesData=[], locationsData=[], networkData={urls:[],currentUrl:"",isLocalhost:false} }){
   const user    = usePage().props.auth.user;
   const isAdmin = user.role === "admin";
   const [view,   setView]   = useState("dashboard");
@@ -737,6 +898,7 @@ export default function App({ itemsData=[], invData=[], ordersData=[], categorie
         {view==="orders"    && <OrdersView canEdit={isAdmin} orders={orders} onEdit={o=>{setEditing(o);setModal("order");}} onNew={()=>{setEditing(null);setModal("order");}} onStatus={changeStatus}/>}
         {view==="costing"   && <CostingView orders={orders}/>}
         {view==="reports"   && <ReportsView items={items} inv={inv} orders={orders}/>}
+        {view==="mobile"    && <MobileAccessView networkData={networkData}/>}
       </main>
 
       {/* ── MODALS ── */}
