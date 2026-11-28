@@ -4,7 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   LayoutDashboard, Package, Archive, FileText, DollarSign, BarChart2,
   AlertTriangle, Plus, Pencil, Trash2, X, Layers, Wrench,
-  ShoppingBag, Zap, TrendingUp, CheckCircle, Menu, Users
+  ShoppingBag, ShoppingCart, Zap, TrendingUp, CheckCircle, Menu, Users, QrCode, Percent
 } from "lucide-react";
 
 // ── COLOR SYSTEM ──────────────────────────────────────────────────────────────
@@ -805,7 +805,7 @@ const NAV = [
 ];
 const TITLES = { dashboard: "Dashboard", items: "Artículos", inventory: "Inventario", orders: "Órdenes de Trabajo", costing: "Costeo & Márgenes", reports: "Reportes" };
 
-export default function App({ itemsData = [], invData = [], ordersData = [], categoriesData = [], locationsData = [] }) {
+export default function App({ itemsData = [], invData = [], ordersData = [], categoriesData = [], locationsData = [], movementsData = [], myHoursToday = 0 }) {
   const user = usePage().props.auth.user;
   const isAdmin = user.role === "admin";
   const [view, setView] = useState("dashboard");
