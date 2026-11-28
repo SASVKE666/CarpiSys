@@ -157,40 +157,32 @@ class DashboardController extends Controller
                 ])->values(),
             ]);
 
-    return Inertia::render('Dashboard', [
-        'itemsData'      => $items,
-        'invData'        => $inv,
-        'ordersData'     => $orders,
-        // Catálogos reales para los formularios (antes estaban fijos en el JSX)
-        'categoriesData' => \App\Models\Category::orderBy('name')->get(['id', 'name']),
-        'locationsData'  => \App\Models\Location::where('is_active', true)->orderBy('name')->get(['id', 'name']),
-    ]);
-       /*  $lowStockItems = \App\Models\InventoryStock::with('item','location')
-            ->whereColumn('quantity', '<=', 'min_quantity')
-            ->get();
- 
-        $totalInventoryValue = \App\Models\InventoryStock::join('items','items.id','=','inventory_stocks.item_id')
-            ->selectRaw('SUM(inventory_stocks.quantity * items.unit_cost) as total')
-            ->value('total') ?? 0;
- 
-        $completedOrders = \App\Models\WorkOrder::byStatus('completada')->get();
-        $totalRevenue  = $completedOrders->sum('quoted_price');
-        $totalRealCost = $completedOrders->sum(fn($o) => $o->total_cost);
-        $avgMargin     = $totalRevenue > 0
-            ? round(($totalRevenue - $totalRealCost) / $totalRevenue * 100, 1)
-            : 0;
-
         return Inertia::render('Dashboard', [
-            'kpis' => [
-                'inventory_value'  => $totalInventoryValue,
-                'active_orders'    => \App\Models\WorkOrder::byStatus('en_proceso')->count(),
-                'pending_orders'   => \App\Models\WorkOrder::byStatus('pendiente')->count(),
-                'low_stock_count'  => $lowStockItems->count(),
-                'avg_margin'       => $avgMargin,
-            ],
-            'recentOrders'  => \App\Models\WorkOrder::orderByDesc('created_at')->take(5)->get()->append(['total_cost','profit','margin_pct']),
-            'lowStockItems' => $lowStockItems,
-        ]); */
+            'purchasesData'  => $purchases,
+            'suppliersData'  => Supplier::orderBy('name')->get()->map(fn ($s) => [
+                'id' => $s->id, 'name' => $s->name, 'contact' => $s->contact ?? '', 'phone' => $s->phone ?? '',
+                'email' => $s->email ?? '', 'address' => $s->address ?? '', 'notes' => $s->notes ?? '',
+                'is_active' => (bool) $s->is_active,
+            ]),
+            'itemsData'      => $items,
+            'invData'        => $inv,
+            'ordersData'     => $orders,
+            'movementsData'  => $movements,
+            'categoriesData' => Category::orderBy('name')->get(['id', 'name']),
+            'locationsData'  => Location::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            // Horas que esta persona registró hoy (no es un dato financiero)
+            'myHoursToday'   => (float) LaborRecord::where('user_id', $user->id)
+                                    ->whereDate('work_date', now()->toDateString())->sum('hours'),
+            // Aviso para el administrador: sin tasas activas, el CIF calculado sería $0
+            'hasOverheadRates' => $isAdmin ? OverheadRate::active()->exists() : null,
+            // Conteo semanal de movimientos (sin importes): solo se envía al administrador, que ve Reportes
+            'weeklyMovements'  => $isAdmin ? app(MovementReportService::class)->weekly(12) : null,
+            'dailyMovements'   => $isAdmin ? app(MovementReportService::class)->daily(14) : null,
+            // Material estimado vs. registrado de las órdenes completadas (para el estudio)
+            'varianceSummary'  => $isAdmin ? $variance->summary($orderModels) : null,
+            // URLs de red local para entrar desde el celular (pantalla Acceso Móvil, con QR)
+            'networkData'      => $this->localNetworkInfo($request),
+        ]);
     }
 
     /**
