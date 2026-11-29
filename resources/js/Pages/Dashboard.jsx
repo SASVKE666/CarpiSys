@@ -652,13 +652,30 @@ function OrderModal({editing,onSave,onClose}){
 // Costeo y Reportes muestran importes y márgenes: solo para el administrador.
 // ── MOBILE ACCESS VIEW ────────────────────────────────────────────────────────
 function MobileAccessView({ networkData }) {
-  const detectedUrls = networkData?.urls?.length ? networkData.urls : [];
-  const fallbackUrl = typeof window !== "undefined" ? window.location.origin : "";
-  const urls = detectedUrls.length ? detectedUrls : (fallbackUrl ? [fallbackUrl] : []);
-  const [selectedUrl, setSelectedUrl] = useState(urls[0] || "");
-  const [copied, setCopied] = useState(false);
+  // Direcciones con las que se puede entrar desde el celular. La del túnel de Cloudflare cambia
+  // cada vez que se reinicia el túnel gratuito, por eso se toma de los datos que el servidor
+  // detecta al abrir esta pantalla (o de la dirección que el navegador usa ahora) y nunca se guarda.
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const esLocal = u => { try { const h = new URL(u).hostname; return h === "localhost" || /^(\d{1,3}\.){3}\d{1,3}$/.test(h) || h.includes(":"); } catch { return true; } };
+  const [custom, setCustom] = useState("");
+  const normalizarUrl = t => /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(t.trim()) ? t.trim().replace(/\/+$/, "") : "";
+  const customUrl = normalizarUrl(custom);
 
-  const activeUrl = selectedUrl || urls[0] || fallbackUrl;
+  const options = [];
+  const add = (url, label, kind) => { if (url && !options.some(o => o.url === url)) options.push({ url, label, kind }); };
+  add(networkData?.tunnelUrl, "Internet (túnel de Cloudflare)", "tunnel");
+  if (origin && !esLocal(origin)) add(origin, "Dirección que usa este navegador", "tunnel");
+  (networkData?.urls ?? []).forEach(u => add(u, "Misma red WiFi", "lan"));
+  add(customUrl, "Dirección escrita a mano", "custom");
+  if (!options.length) add(origin, "Esta computadora", "local");
+
+  const [selectedUrl, setSelectedUrl] = useState("");
+  const activeOption = options.find(o => o.url === selectedUrl) ?? options[0];
+  const activeUrl = activeOption?.url ?? "";
+  const hayTunel = options.some(o => o.kind === "tunnel");
+  const [copied, setCopied] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const redetect = () => { setRefreshing(true); router.reload({ only: ["networkData"], onFinish: () => setRefreshing(false) }); };
 
   const copyUrl = () => {
     if (!activeUrl) return;
@@ -699,7 +716,7 @@ function MobileAccessView({ networkData }) {
             )}
           </div>
           <p style={{ fontSize: 13, fontWeight: 700, color: C.text, marginTop: 14, wordBreak: "break-all", fontFamily: "monospace" }}>{activeUrl}</p>
-          <p style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Generado localmente · funciona sin internet</p>
+          <p style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{activeOption?.label}{activeOption?.kind === "tunnel" ? " · se genera con la dirección de ahora" : ""}</p>
           <button
             type="button"
             onClick={copyUrl}
@@ -721,7 +738,9 @@ function MobileAccessView({ networkData }) {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {[
-                ["1", "Conecta el celular al mismo WiFi", "Debe estar en la misma red local que esta computadora servidor."],
+                activeOption?.kind === "tunnel"
+                  ? ["1", "Usa internet o cualquier WiFi", "Con el túnel de Cloudflare el celular no necesita estar en la red del taller."]
+                  : ["1", "Conecta el celular al mismo WiFi", "Debe estar en la misma red local que esta computadora servidor."],
                 ["2", "Escanea el código QR", "Abre la cámara del celular, apunta al código de la izquierda y toca el enlace."],
                 ["3", "Inicia sesión y fíjalo (opcional)", "En Chrome o Safari toca «Agregar a pantalla de inicio» para abrirlo como app directa."],
               ].map(([num, title, desc]) => (
@@ -736,29 +755,39 @@ function MobileAccessView({ networkData }) {
             </div>
           </div>
 
-          {urls.length > 1 && (
-            <div style={card}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+          <div style={card}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Wifi size={16} color={C.amber} />
-                <p style={{ fontWeight: 700, fontSize: 13, color: C.text }}>Direcciones de red detectadas</p>
+                <p style={{ fontWeight: 700, fontSize: 13, color: C.text }}>Direcciones disponibles</p>
               </div>
-              <p style={{ fontSize: 12, color: C.muted, marginBottom: 10 }}>Si el primer enlace no carga en el celular, selecciona otra interfaz de red:</p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {urls.map(u => (
-                  <button
-                    key={u}
-                    type="button"
-                    onClick={() => setSelectedUrl(u)}
-                    style={{
-                      background: activeUrl === u ? C.amber : "#F5F4F2", color: activeUrl === u ? "#fff" : C.text, border: "none", cursor: "pointer",
-                      borderRadius: 8, padding: "7px 12px", fontSize: 12, fontWeight: 700, fontFamily: "monospace"
-                    }}>
-                    {u}
-                  </button>
-                ))}
-              </div>
+              <button type="button" onClick={redetect} disabled={refreshing}
+                style={{ background: "#F5F4F2", color: C.text, border: "none", cursor: refreshing ? "default" : "pointer", borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, fontFamily: "inherit" }}>
+                {refreshing ? "Buscando…" : "Volver a detectar"}
+              </button>
             </div>
-          )}
+            <p style={{ fontSize: 12, color: C.muted, marginBottom: 10 }}>
+              {hayTunel
+                ? "El túnel gratuito de Cloudflare cambia de dirección cada vez que se reinicia. Si lo reinicias, abre esta pantalla otra vez o toca «Volver a detectar»: el QR siempre se genera con la dirección de ese momento."
+                : "No se detectó un túnel de Cloudflare. Si lo tienes encendido, toca «Volver a detectar» o pega abajo la dirección que muestra la ventana del túnel."}
+            </p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {options.map(o => (
+                <button key={o.url} type="button" onClick={() => setSelectedUrl(o.url)}
+                  style={{ background: activeUrl === o.url ? C.amber : "#F5F4F2", color: activeUrl === o.url ? "#fff" : C.text, border: "none", cursor: "pointer",
+                    borderRadius: 8, padding: "8px 12px", textAlign: "left", fontFamily: "inherit" }}>
+                  <span style={{ display: "block", fontSize: 11, fontWeight: 700, opacity: .85 }}>{o.label}</span>
+                  <span style={{ display: "block", fontSize: 12, fontWeight: 700, fontFamily: "monospace", wordBreak: "break-all" }}>{o.url}</span>
+                </button>
+              ))}
+            </div>
+            <label style={{ ...lbl, marginTop: 12 }}>Otra dirección (pégala si el túnel no se detecta)</label>
+            <input value={custom} onChange={e => { setCustom(e.target.value); setSelectedUrl(normalizarUrl(e.target.value)); }} placeholder="https://algo.trycloudflare.com" style={inp} />
+            {custom.trim() && !customUrl && <p style={{ fontSize: 11, color: C.red, marginTop: 4 }}>Escribe una dirección completa que empiece con http:// o https://</p>}
+            {activeOption?.kind === "tunnel" && (
+              <p style={{ fontSize: 11, color: C.muted, marginTop: 10 }}>Cualquiera que tenga este enlace puede ver la pantalla de inicio de sesión. No lo compartas fuera del taller.</p>
+            )}
+          </div>
 
           {networkData?.isLocalhost && (
             <div style={{ ...card, background: C.amberBg, border: `1px solid ${C.amber}` }}>

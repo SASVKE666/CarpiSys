@@ -28,6 +28,11 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Puerto local donde cloudflared publica su información (scripts\iniciar-remoto.bat lo fija en 20241).
+    'cloudflared' => [
+        'metrics_port' => env('CLOUDFLARED_METRICS_PORT', 20241),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
