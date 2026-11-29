@@ -37,4 +37,4 @@ echo.
 echo [3/3] Abriendo tunel Cloudflare...
 echo Copia la URL https://....trycloudflare.com que aparecera abajo:
 echo.
-scripts\cloudflared.exe tunnel --url http://127.0.0.1:8000
+scripts\cloudflared.exe tunnel --metrics 127.0.0.1:20241 --url http://127.0.0.1:8000

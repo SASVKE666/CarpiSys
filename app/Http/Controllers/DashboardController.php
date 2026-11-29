@@ -13,7 +13,9 @@ use App\Models\Supplier;
 use App\Models\WorkOrder;
 use App\Services\MaterialVarianceService;
 use App\Services\MovementReportService;
+use App\Support\TunnelUrl;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
@@ -255,6 +257,12 @@ class DashboardController extends Controller
             'urls'        => $urls,
             'currentUrl'  => $request->getSchemeAndHttpHost(),
             'isLocalhost' => in_array($currentHost, ['127.0.0.1', 'localhost', '::1'], true),
+            // Dirección vigente del túnel de Cloudflare (cambia en cada reinicio del túnel gratuito).
+            'tunnelUrl'   => TunnelUrl::detect(
+                $currentHost,
+                $request->getSchemeAndHttpHost(),
+                fn () => Http::timeout(1)->get('http://127.0.0.1:' . config('services.cloudflared.metrics_port') . '/quicktunnel')->json('hostname'),
+            ),
         ];
     }
 }
