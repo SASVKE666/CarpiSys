@@ -27,6 +27,8 @@ const lowItems = inv => [...totalsByItem(inv).values()].filter(t=>Math.round(t.q
 // ── DASHBOARD ─────────────────────────────────────────────────────────────────
 // Cuántas órdenes se muestran en el tablero antes de pedir "ver más".
 const DASHBOARD_ORDER_PREVIEW = 4;
+// Cuántas alertas de stock se muestran antes de pedir "ver más" (ocupan casi el mismo alto que las órdenes).
+const DASHBOARD_ALERT_PREVIEW = 5;
 
 function ExpandFooter({expanded,remaining,onToggle}){
   if(remaining<=0) return null;
@@ -42,7 +44,9 @@ function ExpandFooter({expanded,remaining,onToggle}){
 function Dashboard({items,inv,orders,setView,isAdmin,movements,myHours}){
   const [showAllOrders,setShowAllOrders] = useState(false);
   const visibleOrders = showAllOrders ? orders : orders.slice(0,DASHBOARD_ORDER_PREVIEW);
+  const [showAllAlerts,setShowAllAlerts] = useState(false);
   const low   = lowItems(inv);
+  const visibleLow = showAllAlerts ? low : low.slice(0,DASHBOARD_ALERT_PREVIEW);
   const val   = inv.reduce((s,r)=>{const i=items.find(x=>x.id===r.item_id);return s+(i?i.cost*r.qty:0);},0);
   const comp  = orders.filter(o=>o.status==="completada");
   const rev   = comp.reduce((s,o)=>s+Number(o.quoted),0);
@@ -118,7 +122,7 @@ function Dashboard({items,inv,orders,setView,isAdmin,movements,myHours}){
                 <CheckCircle size={28} color={C.green} style={{margin:"0 auto 8px"}}/>
                 <p style={{fontSize:12,color:C.muted}}>Inventario en buen estado</p>
               </div>
-            : low.map(r=>{
+            : visibleLow.map(r=>{
                 const item=items.find(i=>i.id===r.item_id);
                 return(
                   <div key={r.item_id} style={{display:"flex",justifyContent:"space-between",padding:"8px 0",borderBottom:`1px solid ${C.border}`}}>
@@ -131,6 +135,7 @@ function Dashboard({items,inv,orders,setView,isAdmin,movements,myHours}){
                 );
               })
           }
+          <ExpandFooter expanded={showAllAlerts} remaining={low.length-DASHBOARD_ALERT_PREVIEW} onToggle={()=>setShowAllAlerts(v=>!v)}/>
         </div>
       </div>
 
