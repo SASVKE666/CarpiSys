@@ -28,8 +28,8 @@ if errorlevel 1 (
 
 :: -- 2. Arrancar php artisan serve --------------------------------------------
 echo.
-echo [2/3] Iniciando servidor PHP en 127.0.0.1:8000...
-start "CarpiSys PHP" /min cmd /c "php artisan serve --host=127.0.0.1 --port=8000"
+echo [2/3] Iniciando servidor PHP en el puerto 8000 (red local y tunel)...
+start "CarpiSys PHP" /min cmd /c "php artisan serve --host=0.0.0.0 --port=8000"
 timeout /t 3 /nobreak >nul
 
 :: -- 3. Abrir tunel Cloudflare ------------------------------------------------
