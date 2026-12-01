@@ -4,7 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { LayoutDashboard, Package, Archive, FileText, DollarSign, BarChart2,
          AlertTriangle, Plus, Pencil, Trash2, X, Layers, Wrench,
          ShoppingBag, Zap, TrendingUp, CheckCircle, Menu, Users, Percent, ArrowLeftRight, ClipboardList, QrCode, ShoppingCart,
-         Check, Copy, Smartphone, Wifi } from "lucide-react";
+         Check, Copy, Smartphone, Wifi, Globe, Monitor, Link } from "lucide-react";
 
 import { MovementModal, MovementsTable, OrderDetailModal } from "../Components/Costeo";
 import { PurchasesView, PurchaseFormModal, ReceiveModal, SuppliersModal } from "../Components/Compras";
@@ -663,11 +663,28 @@ function MobileAccessView({ networkData }) {
 
   const options = [];
   const add = (url, label, kind) => { if (url && !options.some(o => o.url === url)) options.push({ url, label, kind }); };
-  add(networkData?.tunnelUrl, "Internet (túnel de Cloudflare)", "tunnel");
-  if (origin && !esLocal(origin)) add(origin, "Dirección que usa este navegador", "tunnel");
-  (networkData?.urls ?? []).forEach(u => add(u, "Misma red WiFi", "lan"));
+  add(networkData?.tunnelUrl, "Túnel de Cloudflare", "tunnel");
+  if (origin && !esLocal(origin)) add(origin, "Túnel de Cloudflare", "tunnel");
+  (networkData?.urls ?? []).forEach(u => add(u, "Red local del taller", "lan"));
   add(customUrl, "Dirección escrita a mano", "custom");
   if (!options.length) add(origin, "Esta computadora", "local");
+
+  // Cómo se explica cada tipo de dirección, para que no se confunda la red local con el túnel.
+  const KINDS = {
+    tunnel: { Icon: Globe,   title: "Por internet · túnel de Cloudflare", tag: "TÚNEL",
+              desc: "Funciona con datos móviles o cualquier WiFi. La dirección cambia cada vez que se reinicia el túnel.",
+              color: "#1D4ED8", bg: "#DBEAFE" },
+    lan:    { Icon: Wifi,    title: "Red local del taller · mismo WiFi", tag: "RED LOCAL",
+              desc: "Solo funciona si el celular está conectado al mismo WiFi que esta computadora.",
+              color: "#047857", bg: "#D1FAE5" },
+    custom: { Icon: Link,    title: "Dirección escrita a mano", tag: "MANUAL",
+              desc: "La dirección que pegaste abajo.", color: C.amber, bg: C.amberBg },
+    local:  { Icon: Monitor, title: "Solo esta computadora", tag: "LOCAL",
+              desc: "No sirve desde el celular: enciende el túnel o la red local.", color: C.muted, bg: "#F5F4F2" },
+  };
+  const grupos = ["tunnel", "lan", "custom", "local"]
+    .map(kind => ({ kind, items: options.filter(o => o.kind === kind) }))
+    .filter(g => g.items.length);
 
   const [selectedUrl, setSelectedUrl] = useState("");
   const activeOption = options.find(o => o.url === selectedUrl) ?? options[0];
@@ -716,7 +733,17 @@ function MobileAccessView({ networkData }) {
             )}
           </div>
           <p style={{ fontSize: 13, fontWeight: 700, color: C.text, marginTop: 14, wordBreak: "break-all", fontFamily: "monospace" }}>{activeUrl}</p>
-          <p style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{activeOption?.label}{activeOption?.kind === "tunnel" ? " · se genera con la dirección de ahora" : ""}</p>
+          {activeOption && (() => {
+            const k = KINDS[activeOption.kind];
+            return (
+              <div style={{ marginTop: 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: k.bg, color: k.color, padding: "4px 10px", borderRadius: 99, fontSize: 11, fontWeight: 800, letterSpacing: .5 }}>
+                  <k.Icon size={13} /> {k.tag}
+                </span>
+                <p style={{ fontSize: 11, color: C.muted, maxWidth: 260 }}>{k.desc}</p>
+              </div>
+            );
+          })()}
           <button
             type="button"
             onClick={copyUrl}
@@ -771,15 +798,32 @@ function MobileAccessView({ networkData }) {
                 ? "El túnel gratuito de Cloudflare cambia de dirección cada vez que se reinicia. Si lo reinicias, abre esta pantalla otra vez o toca «Volver a detectar»: el QR siempre se genera con la dirección de ese momento."
                 : "No se detectó un túnel de Cloudflare. Si lo tienes encendido, toca «Volver a detectar» o pega abajo la dirección que muestra la ventana del túnel."}
             </p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {options.map(o => (
-                <button key={o.url} type="button" onClick={() => setSelectedUrl(o.url)}
-                  style={{ background: activeUrl === o.url ? C.amber : "#F5F4F2", color: activeUrl === o.url ? "#fff" : C.text, border: "none", cursor: "pointer",
-                    borderRadius: 8, padding: "8px 12px", textAlign: "left", fontFamily: "inherit" }}>
-                  <span style={{ display: "block", fontSize: 11, fontWeight: 700, opacity: .85 }}>{o.label}</span>
-                  <span style={{ display: "block", fontSize: 12, fontWeight: 700, fontFamily: "monospace", wordBreak: "break-all" }}>{o.url}</span>
-                </button>
-              ))}
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {grupos.map(g => {
+                const k = KINDS[g.kind];
+                return (
+                  <div key={g.kind} style={{ borderLeft: `3px solid ${k.color}`, paddingLeft: 10 }}>
+                    <p style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 800, color: k.color }}>
+                      <k.Icon size={14} /> {k.title}
+                    </p>
+                    <p style={{ fontSize: 11, color: C.muted, margin: "2px 0 6px" }}>{k.desc}</p>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      {g.items.map(o => {
+                        const activa = activeUrl === o.url;
+                        return (
+                          <button key={o.url} type="button" onClick={() => setSelectedUrl(o.url)}
+                            style={{ background: activa ? k.color : k.bg, color: activa ? "#fff" : k.color, border: "none", cursor: "pointer",
+                              borderRadius: 8, padding: "8px 12px", textAlign: "left", fontFamily: "inherit",
+                              display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                            <span style={{ fontSize: 12, fontWeight: 700, fontFamily: "monospace", wordBreak: "break-all" }}>{o.url}</span>
+                            {activa && <span style={{ fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}>EN EL QR</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
             <label style={{ ...lbl, marginTop: 12 }}>Otra dirección (pégala si el túnel no se detecta)</label>
             <input value={custom} onChange={e => { setCustom(e.target.value); setSelectedUrl(normalizarUrl(e.target.value)); }} placeholder="https://algo.trycloudflare.com" style={inp} />
@@ -793,7 +837,7 @@ function MobileAccessView({ networkData }) {
             <div style={{ ...card, background: C.amberBg, border: `1px solid ${C.amber}` }}>
               <p style={{ fontSize: 12, fontWeight: 700, color: C.yellow }}>Modo local detectado ({networkData.currentUrl})</p>
               <p style={{ fontSize: 12, color: C.text, marginTop: 4 }}>
-                Para que otros dispositivos en el WiFi puedan conectarse, inicia el servidor con <code style={{ fontWeight: 700 }}>scripts\iniciar-red-local.bat</code>.
+                Para que otros dispositivos puedan conectarse, inicia el servidor con <code style={{ fontWeight: 700 }}>scripts\iniciar-red-local.bat</code> (solo WiFi) o <code style={{ fontWeight: 700 }}>scripts\iniciar-remoto.bat</code> (WiFi y túnel).
               </p>
             </div>
           )}

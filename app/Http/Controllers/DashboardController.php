@@ -245,13 +245,13 @@ class DashboardController extends Controller
             return $rank($a) <=> $rank($b);
         });
 
-        $scheme = $request->getScheme();
-        $port = $request->getPort();
-        $portSuffix = (($scheme === 'http' && $port === 80) || ($scheme === 'https' && $port === 443))
-            ? ''
-            : ":{$port}";
+        // Las direcciones de la red local van directo al servidor de PHP: siempre http y con el
+        // puerto en que escucha. No se toman de esta petición, porque si se entró por el túnel de
+        // Cloudflare llega como https y puerto 443, y esa combinación no existe en la red local.
+        $serverPort = (int) ($request->server('SERVER_PORT') ?: 8000);
+        $portSuffix = $serverPort === 80 ? '' : ":{$serverPort}";
 
-        $urls = array_map(fn (string $ip) => "{$scheme}://{$ip}{$portSuffix}", $ips);
+        $urls = array_map(fn (string $ip) => "http://{$ip}{$portSuffix}", $ips);
 
         return [
             'urls'        => $urls,
