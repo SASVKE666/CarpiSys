@@ -4,7 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { LayoutDashboard, Package, Archive, FileText, DollarSign, BarChart2,
          AlertTriangle, Plus, Pencil, Trash2, X, Layers, Wrench,
          ShoppingBag, Zap, TrendingUp, CheckCircle, Menu, Users, Percent, ArrowLeftRight, ClipboardList, QrCode, ShoppingCart,
-         Check, Copy, Smartphone, Wifi, Globe, Monitor, Link } from "lucide-react";
+         Check, Copy, Smartphone, Wifi, Globe, Monitor, Link, Router } from "lucide-react";
 
 import { MovementModal, MovementsTable, OrderDetailModal } from "../Components/Costeo";
 import { PurchasesView, PurchaseFormModal, ReceiveModal, SuppliersModal } from "../Components/Compras";
@@ -656,6 +656,12 @@ function OrderModal({editing,onSave,onClose}){
 // ── MAIN APP ──────────────────────────────────────────────────────────────────
 // Costeo y Reportes muestran importes y márgenes: solo para el administrador.
 // ── MOBILE ACCESS VIEW ────────────────────────────────────────────────────────
+// Código QR estándar para unirse a una red WiFi (lo leen las cámaras de Android y iPhone).
+const wifiQr = (ssid, password) => {
+  const esc = v => String(v ?? "").replace(/([\\;,:"])/g, "\\$1");
+  return `WIFI:T:WPA;S:${esc(ssid)};P:${esc(password)};;`;
+};
+
 function MobileAccessView({ networkData }) {
   // Direcciones con las que se puede entrar desde el celular. La del túnel de Cloudflare cambia
   // cada vez que se reinicia el túnel gratuito, por eso se toma de los datos que el servidor
@@ -668,6 +674,8 @@ function MobileAccessView({ networkData }) {
 
   const options = [];
   const add = (url, label, kind) => { if (url && !options.some(o => o.url === url)) options.push({ url, label, kind }); };
+  const hotspot = networkData?.hotspot ?? null;
+  add(hotspot?.url, "Red propia de CarpiSys", "hotspot");
   add(networkData?.tunnelUrl, "Túnel de Cloudflare", "tunnel");
   if (origin && !esLocal(origin)) add(origin, "Túnel de Cloudflare", "tunnel");
   (networkData?.urls ?? []).forEach(u => add(u, "Red local del taller", "lan"));
@@ -676,6 +684,9 @@ function MobileAccessView({ networkData }) {
 
   // Cómo se explica cada tipo de dirección, para que no se confunda la red local con el túnel.
   const KINDS = {
+    hotspot: { Icon: Router, title: "Red propia de CarpiSys · sin internet", tag: "RED PROPIA",
+              desc: "La crea esta computadora: no necesita router ni internet. Primero conecta el celular a la red y luego abre CarpiSys.",
+              color: "#7C2D12", bg: "#FFEDD5" },
     tunnel: { Icon: Globe,   title: "Por internet · túnel de Cloudflare", tag: "TÚNEL",
               desc: "Funciona con datos móviles o cualquier WiFi. La dirección cambia cada vez que se reinicia el túnel.",
               color: "#1D4ED8", bg: "#DBEAFE" },
@@ -687,7 +698,7 @@ function MobileAccessView({ networkData }) {
     local:  { Icon: Monitor, title: "Solo esta computadora", tag: "LOCAL",
               desc: "No sirve desde el celular: enciende el túnel o la red local.", color: C.muted, bg: "#F5F4F2" },
   };
-  const grupos = ["tunnel", "lan", "custom", "local"]
+  const grupos = ["hotspot", "tunnel", "lan", "custom", "local"]
     .map(kind => ({ kind, items: options.filter(o => o.kind === kind) }))
     .filter(g => g.items.length);
 
@@ -726,6 +737,16 @@ function MobileAccessView({ networkData }) {
           <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: C.amberBg, color: C.amber, padding: "4px 12px", borderRadius: 99, fontSize: 11, fontWeight: 700, marginBottom: 16 }}>
             <QrCode size={14} /> Escanea con la cámara
           </div>
+          {activeOption?.kind === "hotspot" && hotspot?.password && (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 18, paddingBottom: 18, borderBottom: `1px dashed ${C.border}`, width: "100%" }}>
+              <p style={{ fontSize: 12, fontWeight: 800, color: "#7C2D12", marginBottom: 10 }}>1 · Conecta el celular a la red</p>
+              <div style={{ background: "#fff", padding: 12, borderRadius: 14, border: `1px solid ${C.border}`, display: "inline-flex" }}>
+                <QRCodeSVG value={wifiQr(hotspot.ssid, hotspot.password)} size={170} bgColor="#FFFFFF" fgColor="#1C1917" level="M" />
+              </div>
+              <p style={{ fontSize: 12, color: C.text, marginTop: 10 }}>Red <b>{hotspot.ssid}</b> · clave <b style={{ fontFamily: "monospace" }}>{hotspot.password}</b></p>
+              <p style={{ fontSize: 12, fontWeight: 800, color: "#7C2D12", marginTop: 16 }}>2 · Ya conectado, abre CarpiSys</p>
+            </div>
+          )}
           <div style={{ background: "#fff", padding: 16, borderRadius: 14, border: `1px solid ${C.border}`, display: "inline-flex" }}>
             {activeUrl && (
               <QRCodeSVG
@@ -770,7 +791,9 @@ function MobileAccessView({ networkData }) {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {[
-                activeOption?.kind === "tunnel"
+                activeOption?.kind === "hotspot"
+                  ? ["1", `Conéctate a la red «${hotspot?.ssid ?? "CarpiSys"}»`, "Escanea el primer código o búscala en el WiFi del celular. Puede avisar que la red no tiene internet: es normal, quédate conectado."]
+                  : activeOption?.kind === "tunnel"
                   ? ["1", "Usa internet o cualquier WiFi", "Con el túnel de Cloudflare el celular no necesita estar en la red del taller."]
                   : ["1", "Conecta el celular al mismo WiFi", "Debe estar en la misma red local que esta computadora servidor."],
                 ["2", "Escanea el código QR", "Abre la cámara del celular, apunta al código de la izquierda y toca el enlace."],
@@ -948,7 +971,6 @@ export default function App({ itemsData=[], invData=[], ordersData=[], movements
   return(
     <div style={{display:"flex",minHeight:"100vh",fontFamily:"'DM Sans',system-ui,sans-serif",background:C.bg,position:"relative"}}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
         * { box-sizing:border-box; margin:0; padding:0; }
         select,input { font-family:inherit; }
         select:focus,input:focus { border-color:#D97706 !important; outline:none; }

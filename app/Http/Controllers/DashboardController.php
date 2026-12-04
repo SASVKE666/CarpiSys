@@ -183,14 +183,14 @@ class DashboardController extends Controller
             // Material estimado vs. registrado de las órdenes completadas (para el estudio)
             'varianceSummary'  => $isAdmin ? $variance->summary($orderModels) : null,
             // URLs de red local para entrar desde el celular (pantalla Acceso Móvil, con QR)
-            'networkData'      => $this->localNetworkInfo($request),
+            'networkData'      => $this->localNetworkInfo($request, $isAdmin),
         ]);
     }
 
     /**
      * Detecta las URLs de red local (IPv4) para facilitar el acceso desde celulares con QR.
      */
-    private function localNetworkInfo(Request $request): array
+    private function localNetworkInfo(Request $request, bool $isAdmin = false): array
     {
         $ips = [];
         $currentHost = $request->getHost();
@@ -251,10 +251,26 @@ class DashboardController extends Controller
         $serverPort = (int) ($request->server('SERVER_PORT') ?: 8000);
         $portSuffix = $serverPort === 80 ? '' : ":{$serverPort}";
 
+        // Red WiFi propia de la computadora (sin router ni internet). Su dirección se muestra aparte
+        // de la red local, y solo si la red está encendida ahora (la computadora tiene esa IP).
+        $hotspotIp  = (string) config('services.red_propia.ip');
+        $hotspotOn  = in_array($hotspotIp, $ips, true);
+        $ips        = array_values(array_filter($ips, fn (string $ip) => $ip !== $hotspotIp));
+        $hotspot    = null;
+        if (config('services.red_propia.nombre')) {
+            $hotspot = [
+                'ssid'     => (string) config('services.red_propia.nombre'),
+                // La clave del WiFi solo se envía al administrador (es quien muestra el QR para unirse).
+                'password' => $isAdmin ? (string) config('services.red_propia.clave') : null,
+                'url'      => $hotspotOn ? "http://{$hotspotIp}{$portSuffix}" : null,
+            ];
+        }
+
         $urls = array_map(fn (string $ip) => "http://{$ip}{$portSuffix}", $ips);
 
         return [
             'urls'        => $urls,
+            'hotspot'     => $hotspot,
             'currentUrl'  => $request->getSchemeAndHttpHost(),
             'isLocalhost' => in_array($currentHost, ['127.0.0.1', 'localhost', '::1'], true),
             // Dirección vigente del túnel de Cloudflare (cambia en cada reinicio del túnel gratuito).
