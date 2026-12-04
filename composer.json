@@ -2,9 +2,12 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "laravel/laravel",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "CarpiSys: inventario perpetuo y costeo por órdenes para carpinterías.",
     "keywords": ["laravel", "framework"],
-    "license": "MIT",
+    "license": "proprietary",
+    "authors": [
+        { "name": "Fabián Enrique Real Ramírez", "role": "Autor" }
+    ],
     "require": {
         "php": "^8.4",
         "inertiajs/inertia-laravel": "^2.0",

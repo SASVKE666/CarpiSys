@@ -1,6 +1,9 @@
 {
     "$schema": "https://www.schemastore.org/package.json",
     "private": true,
+    "name": "carpisys",
+    "author": "Fabián Enrique Real Ramírez",
+    "license": "UNLICENSED",
     "type": "module",
     "scripts": {
         "build": "vite build",
