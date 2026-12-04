@@ -11,6 +11,7 @@ use App\Models\Workshop;
 use App\Support\CurrentWorkshop;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
@@ -57,6 +58,23 @@ class MultiCarpinteriaTest extends TestCase
 
         Auth::login($this->admin($this->b));
         $this->assertSame([$itemB->id], Item::pluck('id')->all());
+    }
+
+    public function test_el_tablero_solo_trae_los_datos_de_la_carpinteria(): void
+    {
+        $this->articulo($this->a, 'A-1');
+        $this->articulo($this->a, 'A-2');
+        $this->articulo($this->b, 'B-1');
+        CurrentWorkshop::run($this->a->id, fn () => WorkOrder::create(['client_name' => 'De A', 'description' => 'Mesa']));
+
+        $this->actingAs($this->admin($this->b))->get('/')->assertOk()
+            ->assertInertia(fn (Assert $p) => $p
+                ->has('itemsData', 1)->where('itemsData.0.sku', 'B-1')
+                ->has('invData', 1)
+                ->has('ordersData', 0)
+                ->has('locationsData', 1)
+                ->where('auth.workshop', 'Carpintería B')
+            );
     }
 
     public function test_las_carpinterias_pueden_repetir_sku_y_numeran_sus_ordenes_por_separado(): void
