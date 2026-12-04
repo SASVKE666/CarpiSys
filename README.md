@@ -140,7 +140,15 @@ Notas y límites:
 - Por ser HTTP, el icono de pantalla de inicio es un acceso directo; no es una app instalable completa (eso exige HTTPS).
 - Si la PC servidor se apaga o se desconecta del WiFi, nadie puede entrar. El sistema no funciona sin conexión en los celulares.
 - `php artisan serve` es un servidor sencillo, suficiente para pocas personas a la vez. Con Laragon (Apache) también se puede publicar la carpeta `public`.
-- Si la interfaz se ve distinta a lo esperado en una red sin internet, es normal: la tipografía de Google Fonts no se descarga y se usa la del sistema.
+- La tipografía viene incluida en el proyecto: la interfaz se ve igual con o sin internet.
+
+## Sin router ni internet: red WiFi propia
+
+Para un taller sin WiFi, la computadora servidor crea su propia red y los celulares se conectan a ella.
+Doble clic en `scripts\iniciar-sin-internet.bat`: enciende la red (nombre y clave en `.env`), arranca
+MySQL y el servidor. En **Acceso Móvil** aparecen dos códigos QR: uno para unirse a la red y otro para
+abrir CarpiSys (`http://192.168.137.1:8000`). La primera vez hay que preparar la computadora:
+ver [docs/red-propia-sin-internet.md](docs/red-propia-sin-internet.md).
 
 ## Respaldos
 

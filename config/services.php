@@ -33,6 +33,15 @@ return [
         'metrics_port' => env('CLOUDFLARED_METRICS_PORT', 20241),
     ],
 
+    // Red WiFi propia de la computadora (scripts\iniciar-sin-internet.bat), para usar CarpiSys
+    // sin router ni internet. El script crea la contraseña la primera vez y la guarda en .env.
+    // 192.168.137.1 es la dirección que Windows le da a la computadora en su zona con cobertura.
+    'red_propia' => [
+        'nombre' => env('CARPISYS_RED_NOMBRE'),
+        'clave'  => env('CARPISYS_RED_CLAVE'),
+        'ip'     => env('CARPISYS_RED_IP', '192.168.137.1'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
