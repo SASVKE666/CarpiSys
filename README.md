@@ -173,3 +173,9 @@ En Windows, `scripts\respaldo.bat "E:\Respaldos"` hace lo mismo y se puede progr
 ```bash
 php artisan test
 ```
+
+## Derechos de autor
+
+CarpiSys © 2026 Fabián Enrique Real Ramírez. Todos los derechos reservados.
+Su uso, copia o instalación para terceros requiere autorización del autor; ver [LICENSE](LICENSE).
+Las bibliotecas de terceros (Laravel, React, Inertia y otras) conservan sus propias licencias.

@@ -13,6 +13,10 @@ export default function GuestLayout({ children }) {
             <div className="mt-6 w-full overflow-hidden bg-white px-6 py-4 shadow-md sm:max-w-md sm:rounded-lg">
                 {children}
             </div>
+
+            <p className="mt-6 px-6 text-center text-xs text-gray-500">
+                CarpiSys © 2026 Fabián Enrique Real Ramírez. Todos los derechos reservados.
+            </p>
         </div>
     );
 }

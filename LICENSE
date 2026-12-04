@@ -1,0 +1,20 @@
+CarpiSys — Sistema de inventario y costeo por órdenes para carpinterías
+
+Copyright © 2026 Fabián Enrique Real Ramírez. Todos los derechos reservados.
+
+Este programa —su código fuente y compilado, su interfaz, el diseño de su base de datos,
+sus scripts y su documentación— es obra de Fabián Enrique Real Ramírez y está protegido por
+la Ley Federal del Derecho de Autor de los Estados Unidos Mexicanos y por los tratados
+internacionales aplicables.
+
+Que el código se pueda consultar públicamente no concede ninguna licencia. Sin autorización
+previa y por escrito del autor no se permite copiar, modificar, distribuir, sublicenciar,
+vender, publicar ni instalar este programa para terceros, en todo o en parte.
+
+Las personas y carpinterías a las que el autor autorice pueden usarlo en los términos que
+él les indique.
+
+Componentes de terceros: CarpiSys usa bibliotecas de código abierto (Laravel, React,
+Inertia, entre otras) que conservan sus propias licencias; este aviso no se aplica a ellas.
+Sus licencias se encuentran en las carpetas vendor/ y node_modules/ al instalar las
+dependencias.

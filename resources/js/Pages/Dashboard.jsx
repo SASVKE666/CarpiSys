@@ -1044,6 +1044,7 @@ export default function App({ itemsData=[], invData=[], ordersData=[], movements
                 borderRadius:6,padding:"6px 0",fontSize:11,fontWeight:600,fontFamily:"inherit"}}>{l}</button>
             ))}
           </div>
+          <p style={{fontSize:9,color:"#57534E",marginTop:10,lineHeight:1.4}}>CarpiSys © 2026 Fabián Enrique Real Ramírez. Todos los derechos reservados.</p>
         </div>
       </aside>
 
