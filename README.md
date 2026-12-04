@@ -142,6 +142,12 @@ Notas y límites:
 - `php artisan serve` es un servidor sencillo, suficiente para pocas personas a la vez. Con Laragon (Apache) también se puede publicar la carpeta `public`.
 - Si la interfaz se ve distinta a lo esperado en una red sin internet, es normal: la tipografía de Google Fonts no se descarga y se usa la del sistema.
 
+## Publicarlo en internet (Oracle Cloud, gratis)
+
+Para usar CarpiSys desde cualquier lugar sin depender de la computadora del taller, la guía
+[deploy/oracle/README.md](deploy/oracle/README.md) lo instala en un servidor gratuito de Oracle Cloud con
+HTTPS, respaldo diario y un comando para actualizar.
+
 ## Respaldos
 
 ```bash
