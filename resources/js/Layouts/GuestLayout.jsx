@@ -16,6 +16,10 @@ export default function GuestLayout({ children }) {
 
             <p className="mt-6 px-6 text-center text-xs text-gray-500">
                 CarpiSys © 2026 Fabián Enrique Real Ramírez. Todos los derechos reservados.
+                <br />
+                <a href="/build/licencias-de-terceros.txt" target="_blank" rel="noopener" className="underline hover:text-gray-700">
+                    Licencias de terceros
+                </a>
             </p>
         </div>
     );

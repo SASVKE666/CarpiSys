@@ -16,5 +16,6 @@ Las personas y carpinterías a las que el autor autorice pueden usarlo en los t�
 
 Componentes de terceros: CarpiSys usa bibliotecas de código abierto (Laravel, React,
 Inertia, entre otras) que conservan sus propias licencias; este aviso no se aplica a ellas.
-Sus licencias se encuentran en las carpetas vendor/ y node_modules/ al instalar las
-dependencias.
+Sus avisos de copyright y el texto de sus licencias se reúnen al compilar en
+public/build/licencias-de-terceros.txt (enlace "Licencias de terceros" en la pantalla de
+inicio de sesión), y también están en las carpetas vendor/ y node_modules/.
