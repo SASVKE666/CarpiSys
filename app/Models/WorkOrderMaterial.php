@@ -1,10 +1,14 @@
 <?php
 namespace App\Models;
+
+use App\Models\Concerns\BelongsToWorkshop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WorkOrderMaterial extends Model {
+    use BelongsToWorkshop;
+
     protected $fillable = ['work_order_id','item_id','location_id','movement_id','qty_estimated','qty_actual','unit_cost','notes'];
     protected $casts    = ['qty_estimated'=>'decimal:4','qty_actual'=>'decimal:4','unit_cost'=>'decimal:2'];
 

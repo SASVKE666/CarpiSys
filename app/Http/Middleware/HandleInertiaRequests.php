@@ -42,6 +42,8 @@ class HandleInertiaRequests extends Middleware
                     'email' => $user->email,
                     'role'  => $user->role,
                 ] : null,
+                // Nombre de la carpintería del usuario (cada una ve solo sus datos).
+                'workshop' => $user?->workshop?->name,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

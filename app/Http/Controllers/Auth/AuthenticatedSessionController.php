@@ -20,6 +20,7 @@ class AuthenticatedSessionController extends Controller
     {
         return Inertia::render('Auth/Login', [
             'canResetPassword' => Route::has('password.request'),
+            'canRegister'      => (bool) config('carpisys.registro_abierto'),
             'status' => session('status'),
         ]);
     }

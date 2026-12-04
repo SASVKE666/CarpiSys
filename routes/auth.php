@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\RegisteredWorkshopController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
@@ -11,6 +12,10 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
+    // Alta de carpinterías nuevas (solo con CARPISYS_REGISTRO_ABIERTO=true; si no, 404)
+    Route::get('registro', [RegisteredWorkshopController::class, 'create'])->name('workshop.register');
+    Route::post('registro', [RegisteredWorkshopController::class, 'store'])->middleware('throttle:5,1');
+
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 

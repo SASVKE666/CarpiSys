@@ -1,8 +1,12 @@
 <?php
 namespace App\Models;
+
+use App\Models\Concerns\BelongsToWorkshop;
 use Illuminate\Database\Eloquent\Model;
 
 class PurchaseOrder extends Model {
+    use BelongsToWorkshop;
+
     protected $fillable = [
         'code','supplier_id','status','ordered_date',
         'expected_date','received_date','subtotal','tax_rate','tax','total','notes','created_by'
@@ -38,7 +42,12 @@ class PurchaseOrder extends Model {
     protected static function booted(): void {
         static::creating(function (self $po) {
             if (empty($po->code)) {
-                $last = static::max('id') ?? 0;
+                // Consecutivo propio de cada carpintería (OC-0001, OC-0002...).
+                $last = static::withoutGlobalScope('workshop')
+                    ->where('workshop_id', $po->workshop_id)
+                    ->pluck('code')
+                    ->map(fn ($c) => (int) preg_replace('/\D+/', '', (string) $c))
+                    ->max() ?? 0;
                 $po->code = 'OC-' . str_pad($last + 1, 4, '0', STR_PAD_LEFT);
             }
         });

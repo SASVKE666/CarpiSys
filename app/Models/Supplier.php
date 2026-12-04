@@ -1,8 +1,12 @@
 <?php
 namespace App\Models;
+
+use App\Models\Concerns\BelongsToWorkshop;
 use Illuminate\Database\Eloquent\Model;
 
 class Supplier extends Model {
+    use BelongsToWorkshop;
+
     protected $fillable = [
         'name',
         'contact',

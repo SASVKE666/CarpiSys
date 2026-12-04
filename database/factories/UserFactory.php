@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\User;
+use App\Support\CurrentWorkshop;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -34,6 +35,8 @@ class UserFactory extends Factory
             // de la base de datos no se refleja en el objeto recién creado).
             'role' => 'operario',
             'is_active' => true,
+            // En las pruebas todos trabajan en la misma carpintería salvo que se indique otra.
+            'workshop_id' => fn () => CurrentWorkshop::defaultId(),
         ];
     }
 

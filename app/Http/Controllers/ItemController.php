@@ -1,6 +1,8 @@
 <?php 
 namespace App\Http\Controllers;
 
+use App\Support\CurrentWorkshop;
+
 use App\Models\Item;
 use App\Models\Category;
 use Illuminate\Http\Request;
@@ -31,9 +33,9 @@ class ItemController extends Controller
     {
         $data = $request->validate([
             'name'        => 'required|string|max:200',
-            'sku'         => 'required|string|max:60|unique:items',
+            'sku'         => ['required', 'string', 'max:60', CurrentWorkshop::unique('items', 'sku')],
             'item_type'   => 'required|in:materia_prima,herramienta,producto,consumible,otro',
-            'category_id' => 'nullable|exists:categories,id',
+            'category_id' => ['nullable', CurrentWorkshop::exists('categories')],
             'unit'        => 'required|string|max:40',
             'unit_cost'   => 'required|numeric|min:0',
             'description' => 'nullable|string',
@@ -48,9 +50,9 @@ class ItemController extends Controller
     {
         $data = $request->validate([
             'name'        => 'required|string|max:200',
-            'sku'         => "required|string|max:60|unique:items,sku,{$item->id}",
+            'sku'         => ['required', 'string', 'max:60', CurrentWorkshop::unique('items', 'sku')->ignore($item->id)],
             'item_type'   => 'required|in:materia_prima,herramienta,producto,consumible,otro',
-            'category_id' => 'nullable|exists:categories,id',
+            'category_id' => ['nullable', CurrentWorkshop::exists('categories')],
             'unit'        => 'required|string|max:40',
             'unit_cost'   => 'required|numeric|min:0',
             'description' => 'nullable|string',

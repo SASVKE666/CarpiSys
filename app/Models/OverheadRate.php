@@ -1,8 +1,12 @@
 <?php
 namespace App\Models;
+
+use App\Models\Concerns\BelongsToWorkshop;
 use Illuminate\Database\Eloquent\Model;
 
 class OverheadRate extends Model {
+    use BelongsToWorkshop;
+
     protected $fillable = [
         'name', 'rate_type', 'value', 'description', 'is_active'
     ];

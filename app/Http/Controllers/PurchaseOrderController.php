@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CurrentWorkshop;
+
 use App\Models\PurchaseOrder;
 use App\Services\PurchasingService;
 use Illuminate\Http\Request;
@@ -16,12 +18,12 @@ class PurchaseOrderController extends Controller
     private function rules(): array
     {
         return [
-            'supplier_id'       => ['required', Rule::exists('suppliers', 'id')->where('is_active', true)],
+            'supplier_id'       => ['required', CurrentWorkshop::exists('suppliers')->where('is_active', true)],
             'expected_date'     => 'nullable|date',
             'tax_rate'          => 'nullable|numeric|min:0|max:100',
             'notes'             => 'nullable|string|max:1000',
             'items'             => 'required|array|min:1|max:100',
-            'items.*.item_id'   => ['required', 'distinct', Rule::exists('items', 'id')->where('is_active', true)],
+            'items.*.item_id'   => ['required', 'distinct', CurrentWorkshop::exists('items')->where('is_active', true)],
             'items.*.quantity'  => 'required|numeric|min:0.001|max:99999999',
             'items.*.unit_cost' => 'required|numeric|min:0|max:99999999',
         ];
@@ -66,7 +68,7 @@ class PurchaseOrderController extends Controller
             'lines'               => 'required|array|min:1',
             'lines.*.line_id'     => 'required|integer',
             'lines.*.quantity'    => 'nullable|numeric|min:0|max:99999999',
-            'lines.*.location_id' => 'nullable|exists:locations,id',
+            'lines.*.location_id' => ['nullable', CurrentWorkshop::exists('locations')],
             'lines.*.unit_cost'   => 'nullable|numeric|min:0|max:99999999',
         ]);
 

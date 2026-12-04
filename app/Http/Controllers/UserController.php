@@ -16,10 +16,10 @@ use Inertia\Response;
  */
 class UserController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('Users/Index', [
-            'users' => User::orderBy('name')->get(['id', 'name', 'email', 'role', 'is_active', 'hourly_rate']),
+            'users' => User::where('workshop_id', $request->user()->workshop_id)->orderBy('name')->get(['id', 'name', 'email', 'role', 'is_active', 'hourly_rate']),
             'roles' => User::ROLES,
         ]);
     }
@@ -41,6 +41,8 @@ class UserController extends Controller
         ]);
         $user->role        = $data['role'];
         $user->is_active   = true;
+        // La cuenta nueva trabaja en la misma carpintería que el administrador que la crea.
+        $user->workshop_id = $request->user()->workshop_id;
         $user->hourly_rate = $data['hourly_rate'] ?? null;
         $user->save();
 
@@ -49,6 +51,9 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        // Un administrador solo administra las cuentas de su carpintería.
+        abort_unless($user->workshop_id !== null && $user->workshop_id === $request->user()->workshop_id, 404);
+
         $data = $request->validate([
             'name'      => 'sometimes|required|string|max:255',
             'role'      => ['sometimes', 'required', Rule::in(User::ROLES)],

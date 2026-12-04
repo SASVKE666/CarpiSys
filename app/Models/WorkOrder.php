@@ -1,5 +1,7 @@
 <?php 
 namespace App\Models;
+
+use App\Models\Concerns\BelongsToWorkshop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -7,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 class WorkOrder extends Model {
+    use BelongsToWorkshop;
+
     use HasFactory;
 
     protected $fillable = [
@@ -100,7 +104,12 @@ class WorkOrder extends Model {
     protected static function booted(): void {
         static::creating(function (self $ot) {
             if (empty($ot->code)) {
-                $last = static::max('id') ?? 0;
+                // Consecutivo propio de cada carpintería (OT-0001, OT-0002...).
+                $last = static::withoutGlobalScope('workshop')
+                    ->where('workshop_id', $ot->workshop_id)
+                    ->pluck('code')
+                    ->map(fn ($c) => (int) preg_replace('/\D+/', '', (string) $c))
+                    ->max() ?? 0;
                 $ot->code = 'OT-' . str_pad($last + 1, 4, '0', STR_PAD_LEFT);
             }
         });

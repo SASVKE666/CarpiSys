@@ -1,6 +1,8 @@
 <?php
 namespace App\Http\Controllers;
 
+use App\Support\CurrentWorkshop;
+
 use App\Models\Item;
 use App\Models\Category;
 use App\Services\InventoryService;
@@ -38,8 +40,8 @@ class InventoryController extends Controller
     public function movement(Request $request, InventoryService $inventory)
     {
         $data = $request->validate([
-            'item_id'       => 'required|exists:items,id',
-            'location_id'   => 'required|exists:locations,id',
+            'item_id'       => ['required', CurrentWorkshop::exists('items')],
+            'location_id'   => ['required', CurrentWorkshop::exists('locations')],
             'movement_type' => ['required', Rule::in(InventoryService::TYPES)],
             'quantity'      => 'required|numeric|min:0.001',
             'unit_cost'     => 'nullable|numeric|min:0',
@@ -62,9 +64,9 @@ class InventoryController extends Controller
     public function saveStock(Request $request)
     {
         $data = $request->validate([
-            'item_id'     => 'required|exists:items,id',
+            'item_id'     => ['required', CurrentWorkshop::exists('items')],
             // Se elige una ubicación existente (antes era texto libre y creaba duplicados)
-            'location_id' => 'required|exists:locations,id',
+            'location_id' => ['required', CurrentWorkshop::exists('locations')],
             'qty'         => 'required|numeric|min:0',
             'min_qty'     => 'required|numeric|min:0',
             'reserved'    => 'required|numeric|min:0',
