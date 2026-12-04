@@ -150,6 +150,12 @@ MySQL y el servidor. En **Acceso Móvil** aparecen dos códigos QR: uno para uni
 abrir CarpiSys (`http://192.168.137.1:8000`). La primera vez hay que preparar la computadora:
 ver [docs/red-propia-sin-internet.md](docs/red-propia-sin-internet.md).
 
+## Publicarlo en internet (Oracle Cloud, gratis)
+
+Para usar CarpiSys desde cualquier lugar sin depender de la computadora del taller, la guía
+[deploy/oracle/README.md](deploy/oracle/README.md) lo instala en un servidor gratuito de Oracle Cloud con
+HTTPS, respaldo diario y un comando para actualizar.
+
 ## Respaldos
 
 ```bash
