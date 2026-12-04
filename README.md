@@ -179,3 +179,6 @@ php artisan test
 CarpiSys © 2026 Fabián Enrique Real Ramírez. Todos los derechos reservados.
 Su uso, copia o instalación para terceros requiere autorización del autor; ver [LICENSE](LICENSE).
 Las bibliotecas de terceros (Laravel, React, Inertia y otras) conservan sus propias licencias.
+Al compilar (`npm run build`) se genera `public/build/licencias-de-terceros.txt` con sus avisos de copyright y
+el texto de cada licencia; el enlace *Licencias de terceros* está al pie de la pantalla de inicio de sesión.
+Compila después de `composer install` para que incluya también los paquetes del servidor.
