@@ -6,7 +6,7 @@ import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 
-export default function Login({ status, canResetPassword }) {
+export default function Login({ status, canResetPassword, canRegister }) {
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
@@ -91,6 +91,15 @@ export default function Login({ status, canResetPassword }) {
                         Log in
                     </PrimaryButton>
             </form>
+
+            {canRegister && (
+                <p className="mt-6 border-t pt-4 text-center text-sm text-gray-600">
+                    ¿Tu carpintería aún no usa CarpiSys?{' '}
+                    <Link href={route('workshop.register')} className="font-semibold text-amber-700 underline">
+                        Regístrala aquí
+                    </Link>
+                </p>
+            )}
         </GuestLayout>
     );
 }

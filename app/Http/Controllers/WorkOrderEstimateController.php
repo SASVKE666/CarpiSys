@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CurrentWorkshop;
+
 use App\Models\Item;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderEstimate;
@@ -20,7 +22,7 @@ class WorkOrderEstimateController extends Controller
         $this->ensureOpen($workOrder);
 
         $data = $request->validate([
-            'item_id'  => 'required|exists:items,id',
+            'item_id'  => ['required', CurrentWorkshop::exists('items')],
             'quantity' => 'required|numeric|min:0.001|max:99999999',
         ]);
 

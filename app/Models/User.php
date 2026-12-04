@@ -29,6 +29,15 @@ class User extends Authenticatable
     }
 
     /**
+     * Carpintería a la que pertenece la cuenta: solo ve y registra datos de ella.
+     * workshop_id no es asignable en masa; lo fija quien crea la cuenta.
+     */
+    public function workshop()
+    {
+        return $this->belongsTo(Workshop::class);
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

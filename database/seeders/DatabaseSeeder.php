@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Models\Workshop;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,9 @@ class DatabaseSeeder extends Seeder
         // User::factory(10)->create();
         $now = Carbon::now();
 
+        // Todo lo que se siembra queda a nombre de una carpintería (la primera, o una nueva).
+        $workshop = Workshop::orderBy('id')->first() ?? Workshop::create(['name' => config('carpisys.nombre_taller')]);
+
         // Ya no se crea un usuario de prueba con contraseña conocida: con el sistema
         // accesible por la red local sería una puerta abierta. El administrador se crea con
         //   php artisan carpisys:crear-usuario --rol=admin
@@ -29,6 +33,7 @@ class DatabaseSeeder extends Seeder
             $admin->name = env('ADMIN_NAME', 'Administrador');
             $admin->password = env('ADMIN_PASSWORD');
             $admin->role = User::ROLE_ADMIN;
+            $admin->workshop_id = $workshop->id;
             $admin->is_active = true;
             $admin->email_verified_at = $now;
             $admin->save();
@@ -128,5 +133,9 @@ class DatabaseSeeder extends Seeder
             ]
         ]);
 
+        // Las inserciones directas no pasan por los modelos: se asignan aquí a la carpintería.
+        foreach (['suppliers', 'categories', 'locations', 'items', 'inventory_stocks', 'work_orders'] as $table) {
+            DB::table($table)->whereNull('workshop_id')->update(['workshop_id' => $workshop->id]);
+        }
     }
 }

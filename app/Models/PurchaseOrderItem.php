@@ -1,8 +1,12 @@
 <?php
 namespace App\Models;
+
+use App\Models\Concerns\BelongsToWorkshop;
 use Illuminate\Database\Eloquent\Model;
 
 class PurchaseOrderItem extends Model {
+    use BelongsToWorkshop;
+
     public $timestamps = false;
 
     protected $fillable = [

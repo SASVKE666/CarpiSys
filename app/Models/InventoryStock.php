@@ -1,11 +1,15 @@
 <?php
 namespace App\Models;
+
+use App\Models\Concerns\BelongsToWorkshop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 
 class InventoryStock extends Model {
+    use BelongsToWorkshop;
+
     public $timestamps = false;
     protected $fillable = ['item_id','location_id','quantity','reserved_qty','min_quantity','avg_cost'];
     protected $casts = ['quantity'=>'decimal:4','reserved_qty'=>'decimal:4','min_quantity'=>'decimal:4'];

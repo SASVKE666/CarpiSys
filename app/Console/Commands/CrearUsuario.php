@@ -3,6 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Models\Workshop;
+use App\Support\CurrentWorkshop;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -19,7 +21,8 @@ class CrearUsuario extends Command
     protected $signature = 'carpisys:crear-usuario
                             {--nombre= : Nombre completo}
                             {--email= : Correo (se usa para iniciar sesión)}
-                            {--rol=operario : admin u operario}';
+                            {--rol=operario : admin u operario}
+                            {--carpinteria= : ID de la carpintería (si el servidor tiene varias)}';
 
     protected $description = 'Crea un usuario de CarpiSys (o restablece la contraseña si el correo ya existe)';
 
@@ -52,7 +55,26 @@ class CrearUsuario extends Command
             return self::FAILURE;
         }
 
+        // Carpintería de la cuenta: la que ya tenía, la indicada, la única que existe o la que se elija.
+        $workshopId = $user?->workshop_id;
+        if ($this->option('carpinteria')) {
+            $workshopId = Workshop::whereKey($this->option('carpinteria'))->value('id');
+            if (! $workshopId) {
+                $this->error('No existe esa carpintería. Lístalas con: php artisan carpisys:crear-carpinteria');
+                return self::FAILURE;
+            }
+        } elseif (! $workshopId) {
+            $workshops = Workshop::orderBy('id')->pluck('name', 'id');
+            if ($workshops->count() > 1) {
+                $choice = $this->choice('¿De qué carpintería es la cuenta?', $workshops->map(fn ($n, $id) => "{$id}: {$n}")->values()->all());
+                $workshopId = (int) strtok($choice, ':');
+            } else {
+                $workshopId = CurrentWorkshop::defaultId();
+            }
+        }
+
         $user ??= new User(['email' => $email]);
+        $user->workshop_id       = $workshopId;
         $user->name              = $nombre;
         $user->password          = $clave;
         $user->role              = $rol;
@@ -60,7 +82,7 @@ class CrearUsuario extends Command
         $user->email_verified_at = now();
         $user->save();
 
-        $this->info("Listo: {$user->email} ({$user->role}).");
+        $this->info("Listo: {$user->email} ({$user->role}) en " . ($user->workshop?->name ?? 'su carpintería') . '.');
         return self::SUCCESS;
     }
 }

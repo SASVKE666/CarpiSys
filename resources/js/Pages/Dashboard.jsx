@@ -870,6 +870,7 @@ const TITLES = {dashboard:"Dashboard",items:"Artículos",inventory:"Inventario",
 
 export default function App({ itemsData=[], invData=[], ordersData=[], movementsData=[], categoriesData=[], locationsData=[], myHoursToday=0, hasOverheadRates=null, purchasesData=[], suppliersData=[], weeklyMovements=null, dailyMovements=null, varianceSummary=null, networkData=null }){
   const user    = usePage().props.auth.user;
+  const workshop = usePage().props.auth.workshop || "Carpintería";
   const isAdmin = user.role === "admin";
   const [view,   setView]   = useState("dashboard");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -983,7 +984,7 @@ export default function App({ itemsData=[], invData=[], ordersData=[], movements
             <div style={{width:34,height:34,background:C.amber,borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",fontSize:17}}>🪵</div>
             <div>
               <p style={{fontSize:13,fontWeight:700,color:"#FAF7F4",letterSpacing:.3}}>CarpiSys</p>
-              <p style={{fontSize:10,color:"#57534E"}}>Real Carranza · UAN</p>
+              <p style={{fontSize:10,color:"#57534E"}}>{workshop}</p>
             </div>
           </div>
         </div>
@@ -1028,7 +1029,7 @@ export default function App({ itemsData=[], invData=[], ordersData=[], movements
       <main className="mainp" style={{flex:1,overflowY:"auto",padding:24,minWidth:0}}>
         <div style={{marginBottom:20}}>
           <h1 style={{fontSize:22,fontWeight:700,color:C.text}}>{TITLES[view]}</h1>
-          <p style={{fontSize:12,color:C.muted,marginTop:2}}>Sistema de Inventario y Costeo · Carpintería Real Carranza</p>
+          <p style={{fontSize:12,color:C.muted,marginTop:2}}>Sistema de Inventario y Costeo · {workshop}</p>
         </div>
         {view==="dashboard" && <Dashboard items={items} inv={inv} orders={orders} setView={setView} isAdmin={isAdmin} movements={movementsData} myHours={myHoursToday}/>}
         {view==="items"     && <ItemsView canEdit={isAdmin} items={items} inv={inv} onEdit={i=>{setEditing(i);setModal("item");}} onDelete={deleteItem} onNew={()=>{setEditing(null);setModal("item");}}/>}

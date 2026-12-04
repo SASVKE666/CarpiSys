@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CurrentWorkshop;
+
 use App\Models\LaborRecord;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderMaterial;
@@ -18,8 +20,8 @@ class WorkOrderCostController extends Controller
     public function addMaterial(Request $request, WorkOrder $workOrder, InventoryService $inventory)
     {
         $data = $request->validate([
-            'item_id'     => 'required|exists:items,id',
-            'location_id' => 'required|exists:locations,id',
+            'item_id'     => ['required', CurrentWorkshop::exists('items')],
+            'location_id' => ['required', CurrentWorkshop::exists('locations')],
             'quantity'    => 'required|numeric|min:0.001',
             'notes'       => 'nullable|string|max:500',
         ]);
